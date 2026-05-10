@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Bingo Culé · Clásico Edition</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none; /* avoid accidental text selection while tapping */
+    }
+
+    body {
+      background: linear-gradient(145deg, #1a2a3a 0%, #0f1a24 100%);
+      font-family: 'Segoe UI', 'Poppins', system-ui, -apple-system, 'Roboto', sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 24px 16px;
+    }
+
+    /* tarjeta principal */
+    .bingo-app {
+      max-width: 1200px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.1);
+      backdrop-filter: blur(2px);
+      border-radius: 56px;
+      padding: 20px 20px 30px;
+      box-shadow: 0 25px 45px rgba(0, 0, 0, 0.3), inset 0 1px 2px rgba(255,255,255,0.1);
+      transition: all 0.2s ease;
+    }
+
+    /* encabezado */
+    .hero {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+    .hero h1 {
+      font-size: 2.6rem;
+      background: linear-gradient(135deg, #FCD34D, #FFB347, #E63946);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 2px 5px rgba(0,0,0,0.2);
+      letter-spacing: -0.5px;
+      margin: 0;
+      font-weight: 800;
+    }
+    .hero p {
+      color: #f1faee;
+      background: #1e2f3ecc;
+      display: inline-block;
+      padding: 6px 18px;
+      border-radius: 60px;
+      font-size: 0.9rem;
+      margin-top: 8px;
+      backdrop-filter: blur(4px);
+      font-weight: 500;
+    }
+
+    /* selector de tableros (3 estilos) */
+    .board-selector {
+      display: flex;
+      justify-content: center;
+      gap: 15px;
+      flex-wrap: wrap;
+      margin-bottom: 25px;
+    }
+    .tab-btn {
+      background: #2c3e44;
+      border: none;
+      padding: 12px 28px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      border-radius: 60px;
+      color: #ecf0f1;
+      cursor: pointer;
+      transition: 0.2s;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+      font-family: inherit;
+      letter-spacing: 1px;
+    }
+    .tab-btn i {
+      margin-right: 6px;
+    }
+    .tab-btn.mix {
+      background: #1f5e3a;
+      border-bottom: 3px solid #f9c74f;
+    }
+    .tab-btn.tactico {
+      background: #2c3e66;
+      border-bottom: 3px solid #90be6d;
+    }
+    .tab-btn.intenso {
+      background: #9e2a2b;
+      border-bottom: 3px solid #f9844a;
+    }
+    .tab-btn.active {
+      transform: scale(1.02);
+      filter: brightness(1.1);
+      box-shadow: 0 6px 14px black;
+      outline: 2px solid #ffdd88;
+    }
+    .tab-btn:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.05);
+    }
+
+    /* nombre del tablero + reset */
+    .board-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      margin: 5px 10px 15px 10px;
+    }
+    .board-title {
+      font-size: 1.7rem;
+      font-weight: bold;
+      background: #00000066;
+      padding: 0 18px;
+      border-radius: 70px;
+      color: #ffefcf;
+      backdrop-filter: blur(4px);
+    }
+    .reset-btn {
+      background: #2d2327;
+      border: none;
+      color: #ffbc6e;
+      font-size: 0.9rem;
+      font-weight: bold;
+      padding: 8px 18px;
+      border-radius: 40px;
+      cursor: pointer;
+      transition: 0.15s;
+      font-family: monospace;
+      box-shadow: 0 1px 4px black;
+    }
+    .reset-btn:hover {
+      background: #ab3e3e;
+      color: white;
+      transform: scale(0.97);
+    }
+
+    /* GRID 5x5 */
+    .bingo-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      background: rgba(10, 20, 18, 0.5);
+      padding: 16px 12px;
+      border-radius: 44px;
+      margin-bottom: 20px;
+    }
+    .card-cell {
+      background: #fef9e8;
+      border-radius: 24px;
+      padding: 14px 6px;
+      text-align: center;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #1f2d2b;
+      transition: 0.08s linear;
+      cursor: pointer;
+      box-shadow: 0 6px 0 rgba(0,0,0,0.1);
+      min-height: 85px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      word-break: break-word;
+      line-height: 1.3;
+      border: 1px solid rgba(255,196,0,0.4);
+    }
+    /* celda tachada (marcada) */
+    .card-cell.marked {
+      background: #2c6e49;
+      color: #fbf8cc;
+      text-decoration: line-through;
+      text-decoration-thickness: 3px;
+      text-decoration-color: #ffdd99;
+      box-shadow: inset 0 0 0 2px #f9c74f, 0 2px 4px black;
+      border: none;
+    }
+    .card-cell:active {
+      transform: scale(0.97);
+    }
+
+    /* panel de estadísticas y líneas completadas */
+    .info-panel {
+      background: #0f1e24cc;
+      backdrop-filter: blur(12px);
+      border-radius: 48px;
+      padding: 12px 20px;
+      margin-top: 5px;
+      text-align: center;
+      color: #f8f3e2;
+      border: 1px solid #f3b33d60;
+    }
+    .achievements {
+      font-size: 1rem;
+      font-weight: 500;
+      letter-spacing: 0.3px;
+      background: #00000055;
+      padding: 8px;
+      border-radius: 40px;
+      margin: 6px 0;
+    }
+    .bingo-message {
+      font-size: 1.3rem;
+      font-weight: bold;
+      background: gold;
+      color: #8b0000;
+      display: inline-block;
+      padding: 4px 20px;
+      border-radius: 50px;
+      margin-bottom: 4px;
+    }
+    hr {
+      border-color: #f3b33d60;
+      margin: 10px 0;
+    }
+    footer {
+      font-size: 0.7rem;
+      text-align: center;
+      margin-top: 15px;
+      color: #b8c7cf;
+    }
+    @media (max-width: 720px) {
+      .bingo-grid {
+        gap: 8px;
+      }
+      .card-cell {
+        font-size: 0.7rem;
+        padding: 10px 3px;
+        min-height: 70px;
+      }
+      .tab-btn {
+        padding: 6px 18px;
+        font-size: 1rem;
+      }
+      .board-title {
+        font-size: 1.3rem;
+      }
+    }
+  </style>
+</head>
+<body>
+<div class="bingo-app">
+  <div class="hero">
+    <h1>⚽ BINGOL · CLÁSICO ⚡</h1>
+    <p>🔴🔵 Tacha cada acción que pase — 3 tableros, pasión culé 🔵🔴</p>
+  </div>
+
+  <div class="board-selector">
+    <button class="tab-btn mix" data-board="mix">🎲 MIX · Caos culé</button>
+    <button class="tab-btn tactico" data-board="tactico">📋 TÁCTICO · Pizarra</button>
+    <button class="tab-btn intenso" data-board="intenso">🔥 INTENSO · Corazón</button>
+  </div>
+
+  <div class="board-header">
+    <span class="board-title" id="currentBoardLabel">🎯 TABLERO MIX</span>
+    <button id="resetBoardBtn" class="reset-btn">⟳ REINICIAR TABLERO</button>
+  </div>
+
+  <!-- grid dinámico -->
+  <div id="bingoGridContainer" class="bingo-grid"></div>
+
+  <div class="info-panel">
+    <div id="lineStatus" class="achievements">✨ Líneas completadas: ninguna ✨</div>
+    <div id="bingoAlert" class="bingo-message" style="background: none; color: #ffd966;">⚽ ¡Tacha momentos y completa líneas! ⚽</div>
+    <hr />
+    <div style="font-size:0.8rem;">💡 Haz clic en cada casilla cuando ocurra en el partido. Cada tablero guarda su progreso. ¡Línea horizontal, vertical o diagonal = LOGRO!</div>
+  </div>
+  <footer>🔊 fanático del Barça · edición especial El Clásico · 3 tableros: Mix / Táctico / Intenso</footer>
+</div>
+
+<script>
+  // ----------------------------- PHRASES PARA CADA TABLERO 5x5 (estilo clásico + barcelonista) -----------------------------
+  const BOARDS_DATA = {
+    mix: {
+      name: "🔥 MIX · EL CLÁSICO VIBE",
+      phrases: [
+        ["Cantar el himno (del torneo o el barça)", "Que HP Golazo", "Pero... que hace Ferran???", "Eso es VAR!!", "Se remonta!? Se remonta!?"],
+        ["Ni modo se van a encerrar", "Pedri es MUY bueno lpm", "*Se va por ansiedad", "NOOOOO Ya perdimos", "No Yamal, que fue ese pase!"],
+        ["NAHHH Esta adelantado", "Ya estan gastando tiempo", "Este HP de Ferran", "Eso ni es tarjeta", "Que paradón"],
+        ["POR QUE A ARAUJO???", "*Aplaude o silba de la nada", "HP comentaris ta", "No no no nooo ya no quiero ver", "Que gol tan bonito"],
+        ["Que partidazo", "Nah ese niño esta bailando", "Y a ellos no les sacan amarilla", "Bueno... lo intentamos", "Ter Stegen salvador"]
+      ]
+    },
+    tactico: {
+      name: "📋 TÁCTICO · SISTEMA XAVI",
+      phrases: [
+        ["Formación 4-3-3", "Presión tras pérdida", "Salida de balón (juego de posición)", "Movilidad en mediocampo", "Doble pivote creativo"],
+        ["Marcaje a Vinicius", "Pizarra de Xavi", "El 'falso 9'", "Carril interior", "Desborde por banda (Raphinha)"],
+        ["Relevo de Busquets (Romeu/Casadó)", "Balón parado ofensivo", "Transición defensiva", "Creación de espacios", "Pase filtrado de Pedri"],
+        ["Juego aéreo", "Centro al segundo palo", "Enganche clásico", "Falso extremo zurdo", "Corte de pase y contraataque"],
+        ["Línea de 4 alta", "Salida con balón controlado", "Gavi presión asfixiante", "Triángulo de pases", "Movimiento táctico 'pausa'"]
+      ]
+    },
+    intenso: {
+      name: "🔥 INTENSO · CORAZÓN BLAUGRANA",
+      phrases: [
+        ["Gol de chilena / volea", "Araujo corte salvador", "Expulsión directa ❌", "Lío campal en el área", "Minuto 90+ al rojo vivo"],
+        ["Penalti a favor del Barça (súplica)", "Gritan 'UEFAlona'", "Remontada ÉPICA", "Celebración con afición", "Parada de Ter Stegen milagrosa"],
+        ["Lesión de jugador importante", "Gol anulado por VAR milimétrico", "Polémica arbitral 😤", "Ataque frenético 3 ocasiones", "Codazo sin sanción"],
+        ["Júbilo loco en el sofá", "Desesperación defensiva", "Contragolpe mortal", "Derbi con sangre (tarjetas)", "Clamor de GOL ANULADO"],
+        ["Enfado de Xavi / entrenador", "Invasión de campo simbólica", "Tiro al larguero (2 veces)", "Festejo polémico de rival", "Caos en el área + rebote"]
+      ]
+    }
+  };
+
+  // ---- estado de marcas (localStorage) ----
+  let currentBoardKey = 'mix';     // 'mix', 'tactico', 'intenso'
+  let marks = {
+    mix: [],
+    tactico: [],
+    intenso: []
+  };
+
+  // inicializar arrays de marcas (5x5 con false)
+  function initEmptyMarks() {
+    const empty5x5 = Array(5).fill().map(() => Array(5).fill(false));
+    return empty5x5;
+  }
+
+  // cargar desde localStorage o crear nuevos
+  function loadMarksFromStorage() {
+    const storedMix = localStorage.getItem('bingol_marks_mix');
+    const storedTactico = localStorage.getItem('bingol_marks_tactico');
+    const storedIntenso = localStorage.getItem('bingol_marks_intenso');
+    
+    marks.mix = storedMix ? JSON.parse(storedMix) : initEmptyMarks();
+    marks.tactico = storedTactico ? JSON.parse(storedTactico) : initEmptyMarks();
+    marks.intenso = storedIntenso ? JSON.parse(storedIntenso) : initEmptyMarks();
+    
+    // validar estructura por si acaso (si almacenó mal)
+    for (let key of ['mix', 'tactico', 'intenso']) {
+      if (!marks[key] || marks[key].length !== 5 || !marks[key][0]?.length) {
+        marks[key] = initEmptyMarks();
+      } else {
+        // asegurar cada fila 5 elementos
+        for (let i = 0; i < 5; i++) {
+          if (marks[key][i].length !== 5) marks[key][i] = Array(5).fill(false);
+        }
+      }
+    }
+  }
+
+  function saveMarksToStorage() {
+    localStorage.setItem('bingol_marks_mix', JSON.stringify(marks.mix));
+    localStorage.setItem('bingol_marks_tactico', JSON.stringify(marks.tactico));
+    localStorage.setItem('bingol_marks_intenso', JSON.stringify(marks.intenso));
+  }
+
+  // obtener líneas completadas (devuelve objeto con descripciones para mostrar)
+  function getCompletedLines(boardKey) {
+    const boardMarks = marks[boardKey];
+    if (!boardMarks) return { rows: [], cols: [], diagonals: [], anyLine: false, fullBoard: false };
+    
+    const rowsCompleted = [];
+    const colsCompleted = [];
+    // revisar filas
+    for (let i = 0; i < 5; i++) {
+      let rowFull = true;
+      for (let j = 0; j < 5; j++) {
+        if (!boardMarks[i][j]) { rowFull = false; break; }
+      }
+      if (rowFull) rowsCompleted.push(i+1); // fila 1-index
+    }
+    // revisar columnas
+    for (let j = 0; j < 5; j++) {
+      let colFull = true;
+      for (let i = 0; i < 5; i++) {
+        if (!boardMarks[i][j]) { colFull = false; break; }
+      }
+      if (colFull) colsCompleted.push(j+1);
+    }
+    // diagonales
+    let diag1 = true, diag2 = true;
+    for (let i = 0; i < 5; i++) {
+      if (!boardMarks[i][i]) diag1 = false;
+      if (!boardMarks[i][4-i]) diag2 = false;
+    }
+    const diagonals = [];
+    if (diag1) diagonals.push("principal ↘");
+    if (diag2) diagonals.push("secundaria ↙");
+    
+    // fullBoard?
+    let totalMarked = 0;
+    for (let i = 0; i < 5; i++) {
+      for (let j = 0; j < 5; j++) {
+        if (boardMarks[i][j]) totalMarked++;
+      }
+    }
+    const fullBoard = (totalMarked === 25);
+    
+    const anyLine = (rowsCompleted.length > 0 || colsCompleted.length > 0 || diagonals.length > 0);
+    return { rows: rowsCompleted, cols: colsCompleted, diagonals, anyLine, fullBoard, totalMarked };
+  }
+
+  // genera texto amigable de lineas
+  function formatLinesMessage(linesObj, boardName) {
+    const parts = [];
+    if (linesObj.rows.length) parts.push(`📌 Filas ${linesObj.rows.join(", ")}`);
+    if (linesObj.cols.length) parts.push(`📌 Columnas ${linesObj.cols.join(", ")}`);
+    if (linesObj.diagonals.length) parts.push(`📌 Diagonal ${linesObj.diagonals.join(", ")}`);
+    if (parts.length === 0) return "🎯 Ninguna línea completa aún. ¡Sigue tachando momentos!";
+    return "✅ COMPLETADO: " + parts.join(" · ");
+  }
+
+  // renderizar tablero actual + actualizar mensajes
+  function renderCurrentBoard() {
+    const container = document.getElementById('bingoGridContainer');
+    if (!container) return;
+    const board = BOARDS_DATA[currentBoardKey];
+    if (!board) return;
+    const phrasesGrid = board.phrases;
+    const currentMarks = marks[currentBoardKey];
+    
+    container.innerHTML = '';
+    for (let i = 0; i < 5; i++) {
+      for (let j = 0; j < 5; j++) {
+        const cellText = phrasesGrid[i][j];
+        const isMarked = currentMarks[i][j];
+        const cellDiv = document.createElement('div');
+        cellDiv.className = `card-cell ${isMarked ? 'marked' : ''}`;
+        cellDiv.textContent = cellText;
+        // almacenar coordenadas
+        cellDiv.dataset.row = i;
+        cellDiv.dataset.col = j;
+        cellDiv.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleCell(i, j);
+        });
+        container.appendChild(cellDiv);
+      }
+    }
+    
+    // actualizar titulo del tablero en UI
+    const titleSpan = document.getElementById('currentBoardLabel');
+    if (titleSpan) titleSpan.textContent = `🎯 ${board.name}`;
+    
+    // actualizar líneas y bingo status
+    updateStatusMessages();
+  }
+  
+  // función principal toggle + guardar, verificar lineas
+  function toggleCell(row, col) {
+    const boardMarks = marks[currentBoardKey];
+    if (!boardMarks) return;
+    
+    // alternar marcado
+    boardMarks[row][col] = !boardMarks[row][col];
+    // guardar en localStorage
+    saveMarksToStorage();
+    
+    // re-renderizar la cuadrícula (muestra el tachado o no)
+    renderCurrentBoard();
+    
+    // ya dentro del render se actualizan mensajes, pero adicional lanzar efecto si hay BINGO
+    const linesInfo = getCompletedLines(currentBoardKey);
+    if (linesInfo.fullBoard) {
+      const bingoDiv = document.getElementById('bingoAlert');
+      if (bingoDiv) {
+        bingoDiv.innerHTML = "🏆🏆🏆 ¡¡BINGO COMPLETO!! TABLERO LLENO 🏆🏆🏆";
+        bingoDiv.style.background = "#FFD966";
+        bingoDiv.style.color = "#9b111e";
+        bingoDiv.style.fontSize = "1.4rem";
+        setTimeout(() => {
+          if (document.getElementById('bingoAlert') && !getCompletedLines(currentBoardKey).fullBoard) {
+            bingoDiv.style.background = "none";
+            bingoDiv.style.color = "#ffd966";
+            bingoDiv.innerHTML = "⚽ ¡Sigue tachando nuevas jugadas! ⚽";
+          } else if (getCompletedLines(currentBoardKey).fullBoard) {
+            // mantener celebración
+          } else {
+            bingoDiv.style.background = "none";
+            bingoDiv.innerHTML = "⚽ ¡Línea conseguida! ¡A por más! ⚽";
+          }
+        }, 2800);
+      }
+    } else {
+      const bingoDiv = document.getElementById('bingoAlert');
+      if (bingoDiv && !linesInfo.fullBoard) {
+        if (linesInfo.anyLine) {
+          bingoDiv.innerHTML = "🎉 ¡LÍNEA CONSEGUIDA! ¡Sigue así! 🎉";
+          bingoDiv.style.background = "#ffb34770";
+          setTimeout(() => {
+            if (document.getElementById('bingoAlert') && !getCompletedLines(currentBoardKey).fullBoard) {
+              bingoDiv.style.background = "none";
+              bingoDiv.innerHTML = "⚽ Mira las líneas completadas abajo ⚽";
+            }
+          }, 2000);
+        } else {
+          bingoDiv.style.background = "none";
+          bingoDiv.innerHTML = "⚽ ¡Tacha momentos y completa líneas! ⚽";
+        }
+      }
+    }
+  }
+  
+  function updateStatusMessages() {
+    const linesInfo = getCompletedLines(currentBoardKey);
+    const boardNameNice = BOARDS_DATA[currentBoardKey]?.name || currentBoardKey;
+    const lineMsg = formatLinesMessage(linesInfo, boardNameNice);
+    const statusDiv = document.getElementById('lineStatus');
+    if (statusDiv) statusDiv.innerHTML = `✨ ${lineMsg} ✨`;
+    
+    // si hay full board además destacar en el mismo estatus
+    const bingoDiv = document.getElementById('bingoAlert');
+    if (linesInfo.fullBoard) {
+      if (bingoDiv) {
+        bingoDiv.innerHTML = "🏆🔥 ¡BINGOOOO! TABLERO COMPLETO 🔥🏆";
+        bingoDiv.style.background = "gold";
+        bingoDiv.style.color = "#b22222";
+      }
+    } else if (linesInfo.anyLine && bingoDiv && !bingoDiv.innerHTML.includes("BINGO")) {
+      // si ya hay linea y no fullboard, pero no sobreescribir si ya se mostró bingo momentáneo
+      if (!bingoDiv.innerHTML.includes("BINGO")) {
+        bingoDiv.style.background = "none";
+        bingoDiv.innerHTML = "⚽ ¡Línea completada! Mira el resumen arriba ⚽";
+      }
+    } else if (!linesInfo.anyLine && !linesInfo.fullBoard) {
+      if (bingoDiv && !bingoDiv.innerHTML.includes("BINGO")) {
+        bingoDiv.style.background = "none";
+        bingoDiv.innerHTML = "⚽ ¡Tacha jugadas, completa líneas horizontales, verticales o diagonales! ⚽";
+      }
+    }
+  }
+  
+  // reset del tablero actual (pone todas las marcas false)
+  function resetCurrentBoard() {
+    const currentMarks = marks[currentBoardKey];
+    if (!currentMarks) return;
+    // resetear todas las celdas a false
+    for (let i = 0; i < 5; i++) {
+      for (let j = 0; j < 5; j++) {
+        currentMarks[i][j] = false;
+      }
+    }
+    saveMarksToStorage();
+    renderCurrentBoard();  // actualiza vista
+    // mensaje de reset
+    const bingoDiv = document.getElementById('bingoAlert');
+    if (bingoDiv) {
+      bingoDiv.style.background = "#2d3748aa";
+      bingoDiv.innerHTML = "🔄 Tablero reiniciado. ¡Nueva oportunidad!";
+      setTimeout(() => {
+        const linesNow = getCompletedLines(currentBoardKey);
+        if (!linesNow.fullBoard && document.getElementById('bingoAlert')) {
+          bingoDiv.style.background = "none";
+          bingoDiv.innerHTML = "⚽ ¡A tachar momentos del Clásico! ⚽";
+        }
+      }, 1800);
+    }
+    const statusDiv = document.getElementById('lineStatus');
+    if (statusDiv) statusDiv.innerHTML = "✨ Tablero reiniciado. ¡Ninguna línea completada! ✨";
+  }
+  
+  // cambiar entre tableros (mix, tactico, intenso)
+  function switchBoard(boardId) {
+    if (!BOARDS_DATA[boardId]) return;
+    currentBoardKey = boardId;
+    // actualizar estilo de botones
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      if (btn.dataset.board === boardId) {
+        btn.classList.add('active');
+      } else {
+        btn.classList.remove('active');
+      }
+    });
+    renderCurrentBoard();
+    // forzar mensaje actualizado
+    const lines = getCompletedLines(currentBoardKey);
+    if (!lines.anyLine && !lines.fullBoard) {
+      const bdiv = document.getElementById('bingoAlert');
+      if (bdiv) bdiv.innerHTML = "⚽ ¡Sigue el partido y tacha las casillas! ⚽";
+    } else if (lines.fullBoard) {
+      const bdiv = document.getElementById('bingoAlert');
+      if (bdiv) bdiv.innerHTML = "🏆🏆 BINGO EN ESTE TABLERO 🏆🏆";
+    }
+  }
+  
+  // inicialización de eventos y carga de datos
+  function initApp() {
+    loadMarksFromStorage();
+    // asegurar estructura completa si faltan campos
+    if (!marks.mix) marks.mix = initEmptyMarks();
+    if (!marks.tactico) marks.tactico = initEmptyMarks();
+    if (!marks.intenso) marks.intenso = initEmptyMarks();
+    saveMarksToStorage(); // sincronizar
+    
+    // Asignar eventos a botones de tablero
+    const tabButtons = document.querySelectorAll('.tab-btn');
+    tabButtons.forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const boardId = btn.dataset.board;
+        if (boardId) switchBoard(boardId);
+      });
+    });
+    
+    // botón reset
+    const resetBtn = document.getElementById('resetBoardBtn');
+    if (resetBtn) {
+      resetBtn.addEventListener('click', () => {
+        resetCurrentBoard();
+      });
+    }
+    
+    // cargar board por defecto (mix)
+    switchBoard('mix');
+  }
+  
+  // iniciar cuando el DOM esté listo
+  document.addEventListener('DOMContentLoaded', initApp);
+</script>
+</body>
+</html>
